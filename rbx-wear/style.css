@@ -145,3 +145,5 @@ nav{justify-content:flex-start}.tabs{justify-content:flex-start;gap:22px}
 .two{grid-template-columns:minmax(0,1fr)}.ln{grid-template-columns:96px 1fr;gap:14px}.ln>img{width:96px;height:96px}.ln>b{grid-column:2}.cap{left:16px;right:76px;bottom:20px}.rack .cap{left:0;right:0;bottom:0;padding:14px 16px 18px}.rack .dots button{width:calc((100vw - 32px)/9)}.pile{height:auto;width:78vw;margin-top:-6svh}.pile img{border-width:7px}.giant{font-size:30vw;justify-content:flex-start;padding-top:10px}.page h2{font-size:22px}
 .float{width:52px;height:52px;right:12px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.turn,.stack,.rack{height:auto}.stack .pin,.rack .pin{height:90svh!important}.pin{position:relative;height:auto}}
+
+/* Designed and built by Torvik Group, Karachi. https://torvikgroupofficial.github.io | (c) 2026 Torvik Group. All rights reserved. */

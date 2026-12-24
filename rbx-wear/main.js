@@ -336,3 +336,5 @@ Promise.all(FACES.map(f=>document.fonts.load(`40px ${f[0]}`,"RBX"))).catch(()=>{
   const go=()=>{view=make3D();if(!view){$("stage").innerHTML=`<img src="${"img/turn-00.webp"}" alt="" style="height:100%;margin:auto;object-fit:contain">`;$("hint")?.remove();}change();};
   new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();go();}},{rootMargin:"900px"}).observe($("studio"));
 });
+
+/* Designed and built by Torvik Group, Karachi. https://torvikgroupofficial.github.io | (c) 2026 Torvik Group. All rights reserved. */
