@@ -1,4 +1,5 @@
 {
+ "adj": {},
  "v": 1,
  "biz": {
   "phone": "+92 323 2921715",
@@ -87,7 +88,11 @@
  ],
  "texts": {
   "1b5h5b4": {
-   "n": "Everything your business deserve",
+   "n": "Everything your business deserves",
+   "o": "Everything your business desires"
+  },
+  "cjohd5": {
+   "n": "Everything your business deserves",
    "o": "Everything your business desires"
   }
  },
