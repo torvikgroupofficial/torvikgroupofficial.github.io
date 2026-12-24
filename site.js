@@ -76,11 +76,11 @@
   /* ---------- home: light fibres ---------- */
   const fibre = $("#fibre");
   if (fibre) {
-    let c, w, h, d, base, S = [], mx = 0, sx = 0;
+    let c, w, h, d, cy, base, S = [], mx = 0, sx = 0; const go = $(".hero .go"), goY = () => go.offsetTop + go.offsetHeight / 2;
     const rnd = (a, b) => a + Math.random() * (b - a);
     const at = (s, t) => { const u = 1 - t; return [u * u * s.x0 + 2 * u * t * s.x1 + t * t * s.x2, u * u * s.y0 + 2 * u * t * s.y1 + t * t * s.y2]; };
     const init = () => {
-      [c, w, h, d] = fit(fibre); const cx = w / 2, cy = $(".hero .go").offsetTop, n = w < 700 ? 90 : 170; S = [];
+      [c, w, h, d] = fit(fibre); cy = goY(); const cx = w / 2, n = w < 700 ? 90 : 170; S = [];
       for (let i = 0; i < n; i++) {
         const top = i % 5 < 3, L = i % 2 ? 1 : -1, k = Math.random(), j = rnd(-1, 1);
         S.push({ top, x0: cx + L * (w / 2 + 50), y0: top ? h * (0.02 + k * 0.42) - (w < 700 ? 0 : 30) : h * (1.12 - k * 0.24), x1: cx + L * w * rnd(0.16, 0.24), y1: cy + (top ? -1 : 1) * h * (0.015 + k * 0.05), x2: cx + j * 9, y2: cy + j * 3, a: rnd(0.08, 0.5), lw: rnd(0.4, 1.7), t: Math.random(), v: rnd(0.0012, 0.004), len: rnd(0.05, 0.16) });
@@ -104,6 +104,7 @@
     };
     init(); loop(fibre, draw); let lw = innerWidth, lh = fibre.clientHeight;
     addEventListener("resize", () => { if (innerWidth !== lw || Math.abs(fibre.clientHeight - lh) > 90) { lw = innerWidth; lh = fibre.clientHeight; init(); } });
+    new ResizeObserver(() => { if (fibre.clientHeight && fibre.clientWidth && Math.abs(goY() - cy) > 2) init(); }).observe($(".hero .in")); // keep the light behind the button
     addEventListener("pointermove", (e) => (mx = e.clientX / innerWidth * 2 - 1), { passive: true });
   }
 
