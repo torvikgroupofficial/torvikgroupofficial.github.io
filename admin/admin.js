@@ -207,3 +207,4 @@ $("#mk").href = "https://github.com/settings/personal-access-tokens/new?name=Tor
 $("#lf").onsubmit = async (e) => { e.preventDefault(); token = $("#tk").value.trim(); if (!token) return login("Paste your key first."); $("#lb").disabled = true; try { await enter(); ($("#rm").checked ? localStorage : sessionStorage).setItem("torvik-key", token); $("#tk").value = ""; } catch (x) { login(x.message); } $("#lb").disabled = false; };
 token = sessionStorage.getItem("torvik-key") || localStorage.getItem("torvik-key") || "";
 if (token) enter().catch((x) => { if (x.auth) { localStorage.removeItem("torvik-key"); sessionStorage.removeItem("torvik-key"); } login(x.message); }); else login();
+/* Designed and built by Torvik Group, Karachi. https://torvikgroupofficial.github.io | (c) 2026 Torvik Group. All rights reserved. */

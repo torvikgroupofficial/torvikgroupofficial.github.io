@@ -86,3 +86,4 @@ export function apply(html, C, from) {
   return html.replace(/<a\b[^>]*\sdata-s="(\w+)"[^>]*>/g, (t, n) => { const u = b.social[n] || ""; return setAttr(setAttr(t, "href", esc(u)), "hidden", u ? null : ""); });
 }
 export const blank = (biz, products) => ({ v: 1, biz, products, texts: {}, imgs: {}, links: {}, hide: {} });
+/* Designed and built by Torvik Group, Karachi. https://torvikgroupofficial.github.io | (c) 2026 Torvik Group. All rights reserved. */
