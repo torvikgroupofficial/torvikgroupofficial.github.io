@@ -1,5 +1,5 @@
 // Torvik admin panel. Reads the site from GitHub, keeps changes as a draft on this device, publishes them as one commit.
-import { esc, attrOf, digits, showPhone, find, words, apply } from "./core.js";
+import { esc, attrOf, digits, showPhone, find, words, apply, adjCss } from "./core.js";
 const REPO = "torvikgroupofficial/torvikgroupofficial.github.io", API = "https://api.github.com/repos/" + REPO, ROOT = window.TORVIK_SITE || new URL("..", location.href).href;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const copy = (o) => JSON.parse(JSON.stringify(o)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -24,20 +24,20 @@ async function load() {
   const head = (await gh("/git/ref/heads/main")).object.sha, tree = (await gh("/git/trees/" + head)).tree;
   const cj = tree.find((t) => t.path === "content.json"); if (!cj) throw new Error("The website is not ready for the admin panel yet (content.json is missing).");
   const got = await Promise.all(tree.filter((t) => t.path === "content.json" || NAMES[t.path]).map(async (t) => [t.path, await gh("/git/blobs/" + t.sha, { raw: true })]));
-  const all = Object.fromEntries(got), content = JSON.parse(all["content.json"]); delete all["content.json"];
+  const all = Object.fromEntries(got), content = { adj: {}, ...JSON.parse(all["content.json"]) }; delete all["content.json"];
   return { head, sha: cj.sha, content, pages: all };
 }
 async function enter() {
   const s = await load(); src = s.pages; live = s.content; baseSha = s.sha; C = copy(live); photos = {};
   const d = await db("readonly", (x) => x.get("draft")).catch(() => null);
-  if (d?.baseSha === baseSha) { C = d.C; photos = d.photos; for (const [n, b] of Object.entries(photos)) urls[n] = URL.createObjectURL(b); say("Your unpublished changes are back."); }
+  if (d?.baseSha === baseSha) { C = { adj: {}, ...d.C }; photos = d.photos; for (const [n, b] of Object.entries(photos)) urls[n] = URL.createObjectURL(b); say("Your unpublished changes are back."); }
   else if (d) { await db("readwrite", (x) => x.put(d, "draft-old")); say("The website was changed from somewhere else, so your old draft was not opened.", true); }
   $("#pg").replaceChildren(...Object.keys(NAMES).filter((f) => src[f]).map((f) => new Option(NAMES[f], f))); $("#pg").value = file;
   $("#login").hidden = true; $("#app").hidden = false; show("page"); count();
 }
 
 /* ---------- draft ---------- */
-const MAPS = ["texts", "imgs", "links", "hide"];
+const MAPS = ["texts", "imgs", "links", "hide", "adj"];
 const changes = () => MAPS.reduce((n, g) => n + [...new Set([...Object.keys(C[g]), ...Object.keys(live[g])])].filter((k) => !same(C[g][k], live[g][k])).length, 0) + (same(C.products, live.products) ? 0 : 1) + (same(C.biz, live.biz) ? 0 : 1);
 const count = () => { const n = changes(); $("#pub").disabled = !n || busy; $("#pub").textContent = n ? `Publish (${n})` : "Publish"; };
 const touched = () => { count(); keep(); };
@@ -52,18 +52,18 @@ function draw(keepY = true) {
   const y = keepY ? fr.contentWindow?.scrollY || 0 : 0;
   let h = page().replace("<head>", `<head><base href="${ROOT}">`).replace(/<base href="\/">/, "");
   h = h.replace(/img\/(up-[a-z0-9]+\.\w+)/g, (m, n) => urls[n] || m);
-  h = h.replace("</head>", '<style>[data-k]:not(section),[data-p]{cursor:pointer}@media(hover:hover){[data-k]:not(section):hover,article[data-p]:hover{outline:2px dashed #f2a33a;outline-offset:3px}}</style></head>');
-  fr.onload = () => { const d = fr.contentDocument; for (const e of ["click", "submit"]) d.addEventListener(e, tap, true); if (y) fr.contentWindow.scrollTo({ top: y, behavior: "instant" }); };
+  h = h.replace("</head>", '<style>[data-k]:not(section),[data-p]{cursor:pointer}@media(hover:hover){[data-k]:not(section):hover,article[data-p]:hover{outline:2px dashed #f2a33a;outline-offset:3px}}[data-now]{outline:2px dashed #f2a33a!important;outline-offset:6px}</style></head>');
+  fr.onload = () => { const d = fr.contentDocument; for (const e of ["click", "submit"]) d.addEventListener(e, tap, true); if (y) fr.contentWindow.scrollTo({ top: y, behavior: "instant" }); if (aj) adjReady(); };
   fr.srcdoc = h;
 }
 function tap(e) {
   if (!e.isTrusted && e.type !== "click") return; const t = e.target;
   if (e.type === "click" && t.closest?.(".burger,.nav>button")) return;
-  e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== "click") return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== "click") return; adjEnd();
   const d = fr.contentDocument, x = e.clientX, y = e.clientY, under = d.elementsFromPoint(x, y);
-  const hit = (s) => under.map((n) => n.closest(s)).find((n) => n && !n.matches(BAR)) || $$(s, d).filter((n) => { const r = n.getBoundingClientRect(); return !n.matches(BAR) && n.checkVisibility?.({ opacityProperty: true }) !== false && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }).sort((a, b) => a.offsetWidth * a.offsetHeight - b.offsetWidth * b.offsetHeight)[0];
+  const hit = (s, near = true) => under.map((n) => n.closest(s)).find((n) => n && !n.matches(BAR)) || (near ? $$(s, d) : []).filter((n) => { const r = n.getBoundingClientRect(); return !n.matches(BAR) && n.checkVisibility?.({ opacityProperty: true }) !== false && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }).sort((a, b) => a.offsetWidth * a.offsetHeight - b.offsetWidth * b.offsetHeight)[0];
   const p = under.map((n) => n.closest("[data-p]")).find(Boolean) || (t.closest?.(".pic") && $(".whl .on [data-p]", d)); if (p) return product(C.products.findIndex((q) => q.id === p.dataset.p));
-  const text = hit("[data-k]:not(img):not(section)"), img = hit("img[data-k]"), sec = t.closest?.("section[data-k]");
+  const text = hit("[data-k]:not(img):not(section)"), img = hit("img[data-k]", !text), sec = t.closest?.("section[data-k]");
   if (t.closest?.("[data-s]")) return show("info");
   if (!text && !img && !sec) return say("Nothing to edit here. Try the List tab.");
   sheet({ text: text?.dataset.k, img: img?.dataset.k, sec: sec?.dataset.k });
@@ -79,6 +79,7 @@ const parts = (t) => { const w = document.createTreeWalker(t.content, NodeFilter
 const plain = (inner) => holder(inner).content.textContent.replace(/\s+/g, " ").trim();
 const imgNow = (x) => ({ src: attrOf(x.open, "src"), w: attrOf(x.open, "width"), h: attrOf(x.open, "height"), style: attrOf(x.open, "style") || "" });
 function sheet({ text, img, sec }) {
+  let toAdj = false;
   const h = page(), T = text && find(h, text), I = img && find(h, img), S = sec && find(h, sec); let html = "<h2>Edit</h2>", t, ns = [], isWords, href, shot = null;
   if (T) {
     isWords = T.open.includes(" data-words"); t = holder(T.inner); ns = isWords ? [] : parts(t);
@@ -89,7 +90,9 @@ function sheet({ text, img, sec }) {
   }
   if (I) html += photoField(attrOf(I.open, "src"));
   if (S) html += '<label class="ck" style="margin:22px 0 0"><input type="checkbox" id="hd">Hide this whole section from the website</label>';
+  if (T) html += '<div class="btns" style="margin-top:14px"><button class="b o" type="button" id="aj-go">Size and position</button></div>';
   openSheet(html + END, async () => {
+    const go = toAdj; toAdj = false;
     if (T) {
       let inner; if (isWords) { const v = $("#t0").value.trim(); if (!v) throw new Error("The text cannot be empty."); inner = plain(T.inner) === v ? T.inner : words(v); }
       else { let diff = false; ns.forEach((n, i) => { const v = $("#t" + i).value.replace(/\s+/g, " ").trim(), old = n.data.trim(); if (v === old) return; if (!v && ns.length === 1) throw new Error("The text cannot be empty."); diff = true; n.data = n.data.match(/^\s*/)[0] + v + n.data.match(/\s*$/)[0]; }); inner = diff ? t.innerHTML : T.inner; }
@@ -98,10 +101,40 @@ function sheet({ text, img, sec }) {
     }
     if (I) { shot = await takePhoto(); if (shot) put("imgs", img, { src: "img/" + shot.name, w: shot.w, h: shot.h, style: "" }, imgNow(I)); }
     if (S && $("#hd").checked) { C.hide[sec] = true; say("Section hidden. You can show it again from the List tab."); }
-    refresh();
+    refresh(); if (go) adjust(text);
   });
+  if (T) $("#aj-go").onclick = () => { toAdj = true; df.requestSubmit(); };
 }
 const refresh = () => { draw(); if (tab === "list") list(); if (tab === "shop") shopTab(); touched(); };
+
+/* ---------- size and position: sliders under the page, shown live ---------- */
+let aj = null; const box = $("#aj"), adjEl = () => $(`[data-k="${aj.k}"]`, fr.contentDocument);
+function adjust(k) { show("page"); aj = { k, was: C.adj[k] && copy(C.adj[k]) }; }
+function adjReady() {
+  const el = adjEl(); if (!el) return adjEnd();
+  const v = C.adj[aj.k] || {}, cs = fr.contentWindow.getComputedStyle(el), px = (s) => Math.max(-40, Math.min(160, Math.round(parseFloat(s) || 0)));
+  aj.base = { z: 100, t: px(cs.marginTop), b: px(cs.marginBottom) };
+  const row = (id, name, min, max, step, unit) => `<div><label for="aj-${id}">${name}<output id="ao-${id}">${v[id] ?? aj.base[id]}${unit}</output></label><input type="range" id="aj-${id}" data-u="${unit}" min="${min}" max="${max}" step="${step}" value="${v[id] ?? aj.base[id]}"></div>`;
+  $("#aj-in").innerHTML = row("z", "Size", 60, 150, 5, "%") + (cs.display === "inline" ? "" : row("t", "Space above", -40, 160, 2, "px") + row("b", "Space below", -40, 160, 2, "px")) + (cs.display.startsWith("inline") ? "" : `<div><span class="al" id="al-n">Align</span><div class="seg" role="group" aria-labelledby="al-n">${[["l", "Left"], ["c", "Center"], ["r", "Right"]].map(([a, n]) => `<button type="button" data-a="${a}" aria-pressed="${v.a === a}">${n}</button>`).join("")}</div></div>`);
+  box.hidden = false; $("#tip").hidden = true; el.dataset.now = ""; el.scrollIntoView({ block: "center", behavior: "instant" });
+}
+function adjSet(ch) {
+  const v = { ...C.adj[aj.k], ...ch }; if (v.z === 100) delete v.z; for (const k in v) if (v[k] === undefined) delete v[k];
+  if (Object.keys(v).length) C.adj[aj.k] = v; else delete C.adj[aj.k];
+  const el = adjEl(), { flags, vars } = adjCss(v); if (el) { if (flags) el.dataset.adj = flags; else delete el.dataset.adj; for (const k of ["z", "m", "t", "b"]) vars[k] === undefined ? el.style.removeProperty("--adj-" + k) : el.style.setProperty("--adj-" + k, vars[k]); }
+  count();
+}
+function adjEnd() { if (!aj) return; const el = fr.contentDocument && adjEl(); if (el) delete el.dataset.now; aj = null; box.hidden = true; $("#tip").hidden = false; touched(); }
+box.addEventListener("input", (e) => { const id = e.target.id.slice(3), n = +e.target.value; $("#ao-" + id).textContent = n + e.target.dataset.u; adjSet({ [id]: n }); });
+box.addEventListener("change", () => keep());
+box.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.a) { const on = b.getAttribute("aria-pressed") === "true"; $$("[data-a]", box).forEach((x) => x.setAttribute("aria-pressed", x === b && !on)); adjSet({ a: on ? undefined : b.dataset.a }); keep(); }
+  else if (b.id === "aj-ph") { const on = fr.classList.toggle("ph"); b.setAttribute("aria-pressed", on); setTimeout(() => aj && adjEl()?.scrollIntoView({ block: "center", behavior: "instant" }), 250); }
+  else if (b.id === "aj-re") { adjSet({ z: undefined, t: undefined, b: undefined, a: undefined }); keep(); adjReady(); }
+  else if (b.id === "aj-no") { adjSet({ z: undefined, t: undefined, b: undefined, a: undefined, ...aj.was }); adjEnd(); }
+  else if (b.id === "aj-ok") { adjEnd(); say("Saved. Press Publish to put it on the website."); }
+});
 
 /* ---------- photos ---------- */
 const photoField = (s) => `<label>Photo</label><img class="pv" id="pv" src="${esc(imgUrl(s))}" alt=""><label class="file">Choose a new photo<input type="file" id="ph" accept="image/*"></label>`;
@@ -124,7 +157,7 @@ function list() {
     const x = find(h, k); if (k === bar) continue;
     if (x.tag === "section") { const on = !/\shidden[\s>]/.test(x.open), n = plain(x.inner.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] || x.inner).slice(0, 60); S.push(`<div class="row"><span class="t">${esc(n)}</span>${mark("hide", k)}<button class="sw" role="switch" aria-checked="${on}" aria-label="${esc(n)}" data-sec="${k}"></button></div>`); }
     else if (x.tag === "img") P.push(`<button class="row" data-img="${k}"><img src="${esc(imgUrl(attrOf(x.open, "src")))}" alt="" loading="lazy"><span class="t">${attrOf(x.open, "alt") || "Photo"}</span>${mark("imgs", k)}</button>`);
-    else { const v = plain(x.inner); if (v) T.push(`<button class="row" data-text="${k}"><span class="t">${esc(v)}</span>${mark("texts", k) || mark("links", k)}</button>`); }
+    else { const v = plain(x.inner); if (v) T.push(`<button class="row" data-text="${k}"><span class="t">${esc(v)}</span>${mark("texts", k) || mark("links", k) || mark("adj", k)}</button>`); }
   }
   const q = $("#q")?.value || "";
   box.innerHTML = `<h1>${NAMES[file]}</h1><label for="q">Search</label><input class="f" id="q" type="search" value="${esc(q)}">${S.length ? `<h2 class="sec">Sections</h2><p class="hint">Turn a section off to hide it from the website.</p>${S.join("")}` : ""}${P.length ? `<h2 class="sec">Photos</h2>${P.join("")}` : ""}<h2 class="sec">Text</h2>${T.join("")}${file === "shop.html" ? '<p class="hint" style="margin-top:16px">Edit packages and prices in the Shop tab.</p>' : ""}`;
@@ -178,11 +211,12 @@ async function old() {
     $("#hs").onclick = async (e) => { const s = e.target.dataset?.c; if (!s) return; e.target.disabled = true; try { restore(JSON.parse(await gh(`/contents/content.json?ref=${s}`, { raw: true }))); show("page"); say("Earlier version loaded. Check it, then press Publish."); } catch (x) { e.target.disabled = false; say(x.message, true); } };
   } catch (x) { if ($("#hs")) $("#hs").innerHTML = `<p class="err" style="margin-top:14px">${esc(x.message)}</p>`; }
 }
-function restore(o) { const n = copy(o); for (const g of ["texts", "imgs", "links"]) for (const [k, v] of Object.entries(live[g])) if (!n[g][k]) n[g][k] = { n: v.o, o: v.o }; for (const k of Object.keys(live.hide)) if (!(k in n.hide)) n.hide[k] = false; C = n; refresh(); }
+function restore(o) { const n = { adj: {}, ...copy(o) }; for (const g of ["texts", "imgs", "links"]) for (const [k, v] of Object.entries(live[g])) if (!n[g][k]) n[g][k] = { n: v.o, o: v.o }; for (const k of Object.keys(live.hide)) if (!(k in n.hide)) n.hide[k] = false; C = n; refresh(); }
 
 /* ---------- publish: one commit with every page ---------- */
 const b64 = (b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(b); });
 async function publish() {
+  adjEnd();
   busy = true; count(); say("Publishing...", false, true);
   try {
     const now = await load(); if (now.sha !== baseSha) throw new Error("The website was changed from another device. Reload this page and make your change again.");
@@ -191,16 +225,16 @@ async function publish() {
     for (const [n, b] of Object.entries(photos)) if (text.includes(n)) tree.push({ path: "img/" + n, mode: "100644", type: "blob", sha: (await gh("/git/blobs", { method: "POST", body: { content: await b64(b), encoding: "base64" } })).sha });
     const base = (await gh("/git/commits/" + now.head)).tree.sha, t = await gh("/git/trees", { method: "POST", body: { base_tree: base, tree } }), c = await gh("/git/commits", { method: "POST", body: { message: "Site updated from the admin panel", tree: t.sha, parents: [now.head] } });
     try { await gh("/git/refs/heads/main", { method: "PATCH", body: { sha: c.sha, force: false } }); } catch (x) { if (x.status === 422 || x.status === 409) throw new Error("Another change was made at the same moment. Press Publish again."); throw x; }
-    src = { ...now.pages, ...files }; live = snap; baseSha = t.tree.find((x) => x.path === "content.json").sha; for (const n in photos) if (text.includes(n)) delete photos[n]; await keep(); if (tab === "list") list(); if (tab === "old") old(); say("Sent. It will show on the website in 1 to 2 minutes.", false, true); wait(text);
+    src = { ...now.pages, ...files }; live = snap; baseSha = t.tree.find((x) => x.path === "content.json").sha; for (const n in photos) if (text.includes(n)) delete photos[n]; await keep(); if (tab === "list") list(); if (tab === "old") old(); say("Sent. It will show on the website in about a minute.", false, true); wait(text);
   } catch (x) { say(x.message, true); }
   busy = false; count();
 }
 async function wait(text) { for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 6000)); if (!same(JSON.parse(text), live)) return; try { if ((await (await fetch(ROOT + "content.json?" + Date.now(), { cache: "no-store" })).text()) === text) return say("Published! Your website is updated."); } catch {} } say("Your change is saved, but the website is taking longer than usual to update. Check again later."); }
 
 /* ---------- tabs and login ---------- */
-function show(t) { tab = t; $$("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === t)); $$(".pane").forEach((p) => (p.hidden = p.id !== "p-" + t)); $("#pg").hidden = !["page", "list"].includes(t); if (t === "page") draw(); if (t === "list") list(); if (t === "shop") shopTab(); if (t === "info") info(); if (t === "old") old(); }
+function show(t) { adjEnd(); tab = t; $$("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === t)); $$(".pane").forEach((p) => (p.hidden = p.id !== "p-" + t)); $("#pg").hidden = !["page", "list"].includes(t); if (t === "page") draw(); if (t === "list") list(); if (t === "shop") shopTab(); if (t === "info") info(); if (t === "old") old(); }
 $("nav").onclick = (e) => { const t = e.target.dataset.t; if (t) show(t); };
-$("#pg").onchange = (e) => { file = e.target.value; draw(false); if (tab === "list") { if ($("#q")) $("#q").value = ""; list(); $("#p-list").scrollTop = 0; } };
+$("#pg").onchange = (e) => { adjEnd(); file = e.target.value; draw(false); if (tab === "list") { if ($("#q")) $("#q").value = ""; list(); $("#p-list").scrollTop = 0; } };
 $("#pub").onclick = publish; addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 const login = (m) => { appBox(); $("#app").hidden = true; $("#login").hidden = false; $("#le").hidden = !m; $("#le").textContent = m || ""; };
 $("#mk").href = "https://github.com/settings/personal-access-tokens/new?name=Torvik+admin&target_name=torvikgroupofficial&expires_in=365&contents=write";

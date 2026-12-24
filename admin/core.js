@@ -72,18 +72,25 @@ export function find(html, k) {
 export const words = (t) => t.trim().split(/\s+/).map((w) => `<span>${esc(w)}</span>`).join(" ");
 export const pic = (open, v) => { let t = setAttr(open, "src", v.src); t = setAttr(t, "width", v.w); t = setAttr(t, "height", v.h); return setAttr(t, "style", v.style || null); };
 
+/* ---------- size and position: z size %, t/b space above/below in px, a align l|c|r ---------- */
+export const adjCss = (v) => ({ flags: [v.z && "z", v.t !== undefined && "t", v.b !== undefined && "b", v.a].filter(Boolean).join(" "), vars: { ...(v.z && { z: v.z / 100, m: (100 + v.z) / 200 }), ...(v.t !== undefined && { t: v.t + "px" }), ...(v.b !== undefined && { b: v.b + "px" }) } });
+const adjOff = (t) => setAttr(setAttr(t, "data-adj", null), "style", (attrOf(t, "style") || "").replace(/--adj-\w+:[^;]*;?/g, "") || null);
+const adjOn = (t, v) => { const { flags, vars } = adjCss(v), css = Object.entries(vars).map(([k, x]) => `--adj-${k}:${x};`).join(""), was = attrOf(t, "style") || ""; if (!flags) return t; t = setAttr(t, "data-adj", flags); return css ? setAttr(t, "style", css + was) : t; };
+
 /* ---------- put the saved changes into a page; `from` is the contact info the page has now ---------- */
 export function apply(html, C, from) {
   html = html.replace(/<!--shop:(\w+)-->[\s\S]*?<!--\/shop-->/g, (_, n) => shop(n, C.products, C.biz));
   const each = (set, fn) => { for (const [k, v] of Object.entries(set || {})) { const x = find(html, k); if (x) html = html.slice(0, x.s) + fn(x, v) + html.slice(x.close); } };
+  html = html.replace(/<[a-z][^<>]*\sdata-adj="[^<>]*>/g, adjOff);
   each(C.texts, (x, v) => x.open + v.n);
   each(C.imgs, (x, v) => pic(x.open, v.n));
   each(C.links, (x, v) => setAttr(x.open, "href", esc(v.n)) + x.inner);
   each(C.hide, (x, v) => setAttr(x.open, "hidden", v ? "" : null) + x.inner);
+  each(C.adj, (x, v) => adjOn(x.open, v) + x.inner);
   const a = from, b = C.biz, sw = (o, n) => { if (o !== n) html = html.split(o).join(n); };
   sw(showPhone(a.phone), showPhone(b.phone)); sw(digits(a.phone), digits(b.phone));
   sw(esc(a.address), esc(b.address)); sw(encodeURIComponent(a.address), encodeURIComponent(b.address));
   return html.replace(/<a\b[^>]*\sdata-s="(\w+)"[^>]*>/g, (t, n) => { const u = b.social[n] || ""; return setAttr(setAttr(t, "href", esc(u)), "hidden", u ? null : ""); });
 }
-export const blank = (biz, products) => ({ v: 1, biz, products, texts: {}, imgs: {}, links: {}, hide: {} });
+export const blank = (biz, products) => ({ v: 1, biz, products, texts: {}, imgs: {}, links: {}, hide: {}, adj: {} });
 /* Designed and built by Torvik Group, Karachi. https://torvikgroupofficial.github.io | (c) 2026 Torvik Group. All rights reserved. */
