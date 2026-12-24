@@ -1,0 +1,92 @@
+{
+ "v": 1,
+ "biz": {
+  "phone": "+92 323 2921715",
+  "address": "Block 13-D/1, Gulshan-e-Iqbal, Karachi",
+  "social": {
+   "Facebook": "https://www.facebook.com/profile.php?id=61595600761154",
+   "Instagram": "https://www.instagram.com/torvik_group/",
+   "YouTube": "https://www.youtube.com/@torvikgroupofficial",
+   "LinkedIn": "https://www.linkedin.com/company/torvik-group",
+   "GitHub": "https://github.com/torvikgroupofficial"
+  }
+ },
+ "products": [
+  {
+   "id": "starter",
+   "name": "Starter",
+   "price": "",
+   "img": "work-oxygen-gym.webp",
+   "pos": "0 0",
+   "alt": "A one-page business website",
+   "text": "One-page website for a new or small business.",
+   "items": [
+    "Single page with your services, about and contact sections",
+    "Designed for phones first, works on every screen",
+    "WhatsApp and call buttons"
+   ]
+  },
+  {
+   "id": "standard",
+   "name": "Standard",
+   "price": "",
+   "img": "work-heritage.webp",
+   "alt": "A restaurant website on a phone",
+   "text": "Multi-page website or small online store.",
+   "items": [
+    "Multi-page website, or a store with up to 5 products per category",
+    "Logo design included",
+    "SEO setup and Google Search Console",
+    "One full revision plus 2 to 3 minor changes"
+   ]
+  },
+  {
+   "id": "premium",
+   "name": "Premium",
+   "price": "",
+   "img": "work-modern-electronics.webp",
+   "alt": "An online electronics store on a laptop",
+   "text": "Full online store with room to grow.",
+   "items": [
+    "Custom online store with unlimited products",
+    "Logo design and a .com domain included",
+    "SEO setup and Google Search Console",
+    "Three major revisions plus 5 to 10 minor changes"
+   ]
+  },
+  {
+   "id": "clinic-essential",
+   "name": "Clinic Essential",
+   "price": "",
+   "img": "demo-clinic-laptop.webp",
+   "pos": "0 0",
+   "alt": "Demo clinic website, a concept by Torvik Group",
+   "text": "One-page website for a new or single-doctor clinic.",
+   "items": [
+    "Treatments overview with short descriptions",
+    "Doctor profile with qualifications",
+    "WhatsApp booking button and appointment form",
+    "Google Maps, timings and contact details"
+   ]
+  },
+  {
+   "id": "clinic-growth",
+   "name": "Clinic Growth",
+   "price": "",
+   "img": "work-corporate-mobile.webp",
+   "alt": "A multi-page website on a phone",
+   "text": "Multi-page website for an established clinic.",
+   "items": [
+    "A separate page for each treatment",
+    "Before and after gallery and doctor profiles",
+    "WhatsApp booking on every page",
+    "Google Business Profile setup and basic SEO",
+    "Patient FAQ section"
+   ]
+  }
+ ],
+ "texts": {},
+ "imgs": {},
+ "links": {},
+ "hide": {}
+}

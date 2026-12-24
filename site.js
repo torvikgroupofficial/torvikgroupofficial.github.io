@@ -53,6 +53,10 @@
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15, rootMargin: "0px 0px -6% 0px" });
   $$("[data-r],[data-in]").forEach((e) => io.observe(e));
 
+  /* ---------- long names on the About page shrink to fit ---------- */
+  const fitN = () => $$(".swap h2").forEach((h) => { h.style.fontSize = ""; const fs = parseFloat(getComputedStyle(h).fontSize), room = Math.min(h.parentElement.clientWidth, innerWidth) - 60, n = Math.max(...h.textContent.trim().split(/\s+/).map((x) => x.length)); if (n * fs * 0.6 > room) h.style.fontSize = room / (n * 0.6) + "px"; });
+  if ($(".swap h2")) { fitN(); addEventListener("resize", fitN); }
+
   /* ---------- magnetic buttons ---------- */
   if (!calm && mouse.matches) $$("[data-mag]").forEach((b) => {
     b.addEventListener("pointermove", (e) => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px,${(e.clientY - r.top - r.height / 2) * 0.3}px)`; });
@@ -186,7 +190,7 @@
     });
   }
   const sk = $("[data-stick]");
-  if (sk) { const li = $$("li", sk), sc = $$(".side .scr", sk); pin(sk, () => { const m = innerHeight * (innerWidth < 1001 ? 0.84 : 0.5); let k = 0; li.forEach((l, i) => { if (l.getBoundingClientRect().top < m) k = i; }); sk.dataset.k = k; li.forEach((l, i) => l.classList.toggle("on", i === k)); sc.forEach((s, i) => s.classList.toggle("on", i === k)); }); }
+  if (sk) { const li = $$("li", sk), sc = $$(".side .scr", sk); pin(sk, () => { const m = innerHeight * (innerWidth < 1001 ? 0.84 : 0.5); let k = 0; li.forEach((l, i) => { if (l.getBoundingClientRect().top < m) k = i; }); sk.dataset.tone = k; li.forEach((l, i) => l.classList.toggle("on", i === k)); sc.forEach((s, i) => s.classList.toggle("on", i === k)); }); }
 
   /* ---------- software: the laptop opens, loose notes come together ---------- */
   const ld = $("[data-lid]");
@@ -208,7 +212,7 @@
   /* ---------- shop ---------- */
   const gd = $("#goods");
   if (gd) {
-    const items = JSON.parse(gd.dataset.items), n = items.length, dlg = $("#dlg"), wh = $("[data-whl]"), ul = $("ul", wh), li = $$("li", ul), im = $$(".pic img", wh); let cur = 0;
+    const items = JSON.parse(gd.dataset.items), n = items.length, dlg = $("#dlg"), wh = $("[data-whl]"), ul = $("ul", wh), li = $$("li", ul), im = $$(".pic img", wh); let cur = 0; wh.style.setProperty("--n", n);
     const pick = (k) => { if (k === cur) return; im.forEach((x, i) => { x.classList.toggle("was", i === cur); x.classList.toggle("on", i === k); }); li.forEach((x, i) => x.classList.toggle("on", i === k)); cur = k; $("#sh-t").textContent = items[k].text; $("#sh-b").dataset.open = items[k].id; };
     pin(wh, (p) => { const q = p * (n - 1), b = Math.min(n - 2, Math.floor(q)), at = b + ease(seg(q - b, 0.2, 0.8)), h = li[0].offsetHeight, mid = innerWidth < 1001 ? innerHeight * 0.44 + 156 + (innerHeight * 0.56 - 156) * 0.42 : innerHeight * 0.55; ul.style.transform = `translateY(${mid - (at + 0.5) * h}px)`; pick(Math.round(at)); });
     const to = (i) => scrollTo({ top: wh.offsetTop + (wh.offsetHeight - innerHeight) * i / (n - 1), behavior: calm ? "instant" : "smooth" });
@@ -223,7 +227,7 @@
   if (cf) {
     const nm = $("#nm"), er = $("#nm-e"), bad = (b) => { er.hidden = !b; nm.setAttribute("aria-invalid", b); };
     nm.addEventListener("input", () => nm.value.trim() && bad(false));
-    cf.addEventListener("submit", (e) => { e.preventDefault(); const f = new FormData(cf), name = (f.get("name") || "").trim(), need = f.getAll("need").join(", "), msg = (f.get("msg") || "").trim(); if (!name) { bad(true); nm.focus(); return; } window.open("https://wa.me/923232921715?text=" + encodeURIComponent([`Hello Torvik Group, my name is ${name}.`, need && `I need: ${need}.`, msg].filter(Boolean).join("\n")), "_blank", "noopener"); });
+    cf.addEventListener("submit", (e) => { e.preventDefault(); const f = new FormData(cf), name = (f.get("name") || "").trim(), need = $$(".chips input:checked", cf).map((i) => i.nextElementSibling.textContent.trim()).join(", "), msg = (f.get("msg") || "").trim(); if (!name) { bad(true); nm.focus(); return; } window.open($('a[href^="https://wa.me/"]').href.split("?")[0] + "?text=" + encodeURIComponent([`Hello Torvik Group, my name is ${name}.`, need && `I need: ${need}.`, msg].filter(Boolean).join("\n")), "_blank", "noopener"); });
   }
   const gl = $("#globe");
   if (gl) import(new URL("vendor/cobe.js", document.baseURI)).then(({ default: make }) => {
