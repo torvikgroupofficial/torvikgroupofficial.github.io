@@ -261,3 +261,4 @@ dialog{border:0;padding:0;margin:auto;border-radius:20px;max-width:920px;width:c
 }
 @media(max-height:760px) and (min-width:641px){.hero .in{padding-top:104px}.hero h1{font-size:clamp(38px,5vw,66px)}.hero .lead{margin-top:14px}.hero .go{top:71%}.hero ul{bottom:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Designed and built by Torvik Group, Karachi. https://torvikgroupofficial.github.io | (c) 2026 Torvik Group. All rights reserved. */

@@ -258,3 +258,4 @@
   }
   tick(); addEventListener("load", () => { scenes.forEach((s) => (s.cur = null)); kick(); });
 })();
+/* Designed and built by Torvik Group, Karachi. https://torvikgroupofficial.github.io | (c) 2026 Torvik Group. All rights reserved. */
